@@ -27,8 +27,9 @@ API**: renaming a tool or a required argument is a MAJOR change.
 - `server_info` now shows the site's feature switches (`features`, e.g. whether node-attached context
   is allowed and how many graphs a site may have) and per-graph `stats` (nodes, sources, workbooks,
   context coverage). Best effort: missing if the internal API changes.
-- All of the above except site search use the undocumented `/knowledge/api` web-app API. Tool
-  contract: six new tools and one new optional argument (MINOR).
+- All of the above, including site search and the ingest status in `list_sources`, use the
+  undocumented `/knowledge/api` web-app API. Tool contract: six new tools and one new optional
+  argument (MINOR).
 
 ## [0.3.0] - 2026-10-30
 
