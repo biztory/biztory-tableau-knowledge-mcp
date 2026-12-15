@@ -53,6 +53,10 @@ It ships **nine read tools** (semantic search, node lookup, edges, lineage, impa
 
 ### See it in action
 
+The whole server in two and a half minutes, with captions:
+
+https://github.com/user-attachments/assets/c0742938-3950-4255-9568-326b941715e9
+
 <p align="center"><img src="docs/images/demo-add-sources.gif" alt="Claude finds the 13 Superstore data sources on the site with list_sources(site_search), adds the 12 that are missing with add_sources, and confirms the ingestion completed" width="760"></p>
 <p align="center"><img src="docs/images/demo-agent-check.gif" alt="Claude asks Tableau's agent how many data sources the graph has, then checks the answer with list_sources: the agent said 11 but the graph has 13" width="760"></p>
 <p align="center"><img src="docs/images/demo-document-context.gif" alt="Claude uploads a KPI glossary file with create_semantic_context_from_document; Tableau turns each line into a graph-wide statement" width="760"></p>
