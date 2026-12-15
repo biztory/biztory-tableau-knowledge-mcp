@@ -261,7 +261,7 @@ The server speaks MCP over **stdio** to the client and HTTPS to Tableau: it sign
 
 ## Security
 
-- **Writes are limited to semantic contexts, a graph's sources, and creating or updating graphs** (never deleting one). They take exact ids, are validated before sending, and are annotated so your client can ask first. A Viewer or Explorer PAT makes the server read-only in practice.
+- **Writes are limited to semantic contexts, a graph's sources, and creating or updating graphs** (never deleting one). They take exact ids, are validated before sending, and are annotated so your client can ask first. Writing semantic contexts needs the Creator role; Tableau doesn't document which role the source and graph writes need.
 - **Local and stdio-only.** No inbound network port is opened.
 - **Secrets from env only.** Never tool arguments, never logged, never returned.
 - **Credentials go only to your Tableau host.** HTTPS required, certificates verified, redirects refused.
