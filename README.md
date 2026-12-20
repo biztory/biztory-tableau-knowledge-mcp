@@ -54,6 +54,10 @@ It ships **nine read tools** (semantic search, node lookup, edges, lineage, impa
 
 ### See it in action
 
+The whole server in two and a half minutes, with captions:
+
+https://github.com/user-attachments/assets/c0742938-3950-4255-9568-326b941715e9
+
 <p align="center"><img src="docs/images/demo-add-sources.gif" alt="Claude finds the 13 Superstore data sources on the site with list_sources(site_search), adds the 12 that are missing with add_sources, and confirms the ingestion completed" width="760"></p>
 <p align="center"><img src="docs/images/demo-agent-check.gif" alt="Claude asks Tableau's agent how many data sources the graph has, then checks the answer with list_sources: the agent said 11 but the graph has 13" width="760"></p>
 <p align="center"><img src="docs/images/demo-document-context.gif" alt="Claude uploads a KPI glossary file with create_semantic_context_from_document; Tableau turns each line into a graph-wide statement" width="760"></p>
@@ -65,7 +69,7 @@ It ships **nine read tools** (semantic search, node lookup, edges, lineage, impa
 - **Ask by meaning, not by id.** Every read tool takes a node id *or* a description ("the net sales field"). Descriptions resolve through the graph's own semantic search, and the answer says which node it picked, with the match score and runners-up, so a wrong guess is visible instead of silent.
 - **Answers, not payloads.** `impact_analysis` groups and counts everything downstream by type; `lineage` adds node and edge counts; `graph_health` caps hundreds of suggestions to the top ones while keeping every total.
 - **Errors tell the model what to do next.** Tableau's error codes become concrete steps (`site_not_entitled` → an admin must enable Knowledge; `no_active_graph` → pass a `graph_id`; no embedder → use exact ids), with the `trace_id` kept for support. Rate limits are retried with `Retry-After`.
-- **Writes you can trust.** Only semantic contexts and a graph's sources can be written (the latter through Tableau Knowledge's undocumented web-app API, which can change without notice). Write tools take exact ids (a fuzzy match never decides where a write lands), validate before sending, carry honest MCP annotations so clients ask first, and `delete_semantic_context` returns what it deleted.
+- **Writes you can trust.** Only semantic contexts, a graph's sources, and graphs themselves (create, rename, describe, make primary; never delete) can be written. Sources, graphs and document uploads go through Tableau Knowledge's undocumented web-app API, which can change without notice. Write tools take exact ids (a fuzzy match never decides where a write lands), validate before sending, carry honest MCP annotations so clients ask first, and `delete_semantic_context` returns what it deleted.
 - **Port your semantic layer.** `export_to_ossie` turns a published data source into a validated Ossie model, with Tableau calcs translated to portable SQL wherever that is exact and a loss report for everything else. `import_from_ossie` brings descriptions, synonyms and definitions from any Ossie model back into Tableau Knowledge, with a reviewable plan first.
 - **Tiny and hardened.** Stdio only (no inbound port), secrets from env only, HTTPS enforced, redirects refused, ids encoded so they can never reach another endpoint, fuzzed parsers, and **two runtime dependencies**: the MCP SDK and PyYAML (stdlib `urllib` for HTTP).
 
@@ -152,13 +156,13 @@ On Windows, if `uvx` isn't found by the GUI app, use its absolute path (e.g. `%U
 
 | Tool | What it does | Key args |
 |---|---|---|
-| `server_info` | Site, versions, auth, whether Knowledge is enabled, the site's feature switches, and every graph (id, name, status, primary, stats incl. context coverage). Good first call. | none |
+| `server_info` | Site, versions, auth, whether Knowledge is enabled, the site's feature switches, and every graph (id, name, status, primary, stats incl. context coverage). Good first call. Feature switches and stats come from the undocumented web-app API. | none |
 | `search_nodes` | Semantic search over the graph ("revenue" finds "Net Sales"), ranked with scores. | `query`, `node_type`, `scope_id`, `limit`, `threshold` |
 | `get_node` | One node: properties, attached semantic statements, child nodes. | `node`, `include_children` |
 | `list_edges` | The edges around one node, with direction and the node on the other end. | `node`, `edge_type`, `direction` |
 | `lineage` | Upstream and downstream neighborhood (10 steps) along lineage/dependency edges, with counts. | `node` |
 | `impact_analysis` | Everything that depends on a node, transitively, grouped and counted by type. | `node` |
-| `list_sources` | The published data sources and workbooks the graph is built from, plus the latest ingest status. With `site_search`, finds sources anywhere on the site (LUID + whether they're in the graph). | `node_type`, `site_search` |
+| `list_sources` | The published data sources and workbooks the graph is built from, plus the latest ingest status. With `site_search`, finds sources anywhere on the site (LUID + whether they're in the graph). Ingest status and `site_search` use the undocumented web-app API. | `node_type`, `site_search` |
 | `search_semantic_contexts` | Business statements on the graph: all, graph-wide only, or attached to one node. | `node`, `is_global` |
 | `graph_health` | Health score, coverage metrics, and prioritized improvement suggestions. | `pds_id`, `severity`, `suggestion_type`, `limit` |
 | `create_semantic_context` | (write) Attach statements to one node (exact id) or to the whole graph. | `statements`, `target_node_id` / `is_global`, `name` |
@@ -258,7 +262,7 @@ The server speaks MCP over **stdio** to the client and HTTPS to Tableau: it sign
 
 ## Security
 
-- **Writes are limited to semantic contexts**, take exact ids, are validated before sending, and are annotated so your client can ask first. A Viewer or Explorer PAT makes the server read-only in practice.
+- **Writes are limited to semantic contexts, a graph's sources, and creating or updating graphs** (never deleting one). They take exact ids, are validated before sending, and are annotated so your client can ask first. Writing semantic contexts needs the Creator role; Tableau doesn't document which role the source and graph writes need.
 - **Local and stdio-only.** No inbound network port is opened.
 - **Secrets from env only.** Never tool arguments, never logged, never returned.
 - **Credentials go only to your Tableau host.** HTTPS required, certificates verified, redirects refused.
